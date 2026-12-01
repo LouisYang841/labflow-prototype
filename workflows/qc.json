@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "single_cell_qc",
+  "version": "0.1.0",
+  "artifacts": {
+    "raw_counts": { "semantic_type": "single_cell.raw_counts", "role": "input", "constraints": { "value_type": "raw_counts" } },
+    "qc_metrics": { "semantic_type": "single_cell.qc_metrics", "role": "output" },
+    "qc_decision": { "semantic_type": "decision.qc", "role": "output" },
+    "filtered_counts": { "semantic_type": "single_cell.filtered_counts", "role": "output" }
+  },
+  "steps": [
+    { "id": "qc", "kind": "analysis", "operation": "counts.qc", "inputs": { "counts": "raw_counts" }, "outputs": { "metrics": "qc_metrics" } },
+    { "id": "review_qc", "kind": "human", "inputs": { "metrics": "qc_metrics" }, "outputs": { "decision": "qc_decision" } },
+    { "id": "filter", "kind": "analysis", "operation": "counts.filter", "inputs": { "counts": "raw_counts", "decision": "qc_decision" }, "outputs": { "filtered": "filtered_counts" } }
+  ]
+}

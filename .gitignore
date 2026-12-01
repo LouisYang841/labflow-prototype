@@ -1,0 +1,10 @@
+demo-workspace/
+.labflow/
+*.tmp
+node_modules/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

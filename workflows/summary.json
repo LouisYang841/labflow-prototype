@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "sample_qc_summary",
+  "version": "0.1.0",
+  "artifacts": {
+    "filtered_counts": { "semantic_type": "single_cell.filtered_counts", "role": "input", "constraints": { "value_type": "raw_counts" } },
+    "sample_summary": { "semantic_type": "summary.sample_qc", "role": "output" }
+  },
+  "steps": [
+    { "id": "summarize", "kind": "analysis", "operation": "counts.summary", "inputs": { "counts": "filtered_counts" }, "outputs": { "summary": "sample_summary" } }
+  ]
+}

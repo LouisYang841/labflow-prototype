@@ -1,0 +1,9 @@
+{
+  "name": "labflow-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Artifact-first laboratory workflow prototype",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "demo": "node bin/labflow.mjs demo --workspace demo-workspace", "start": "node src/server.mjs --workspace .labflow --port 4318" }
+}
