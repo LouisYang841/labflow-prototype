@@ -1,4 +1,8 @@
+import { createDemoAPI } from './demo-api.js';
+
 const $ = selector => document.querySelector(selector);
+const isDemo = $('meta[name="labflow-mode"]')?.content === 'demo';
+let demoAPI;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const json = value => `<pre class="json">${esc(JSON.stringify(value, null, 2))}</pre>`;
 const labels = { DRAFT:'待配置', WAITING_FOR_INPUT:'等待输入', WAITING_FOR_REVIEW:'等待审核', READY:'准备就绪', RUNNING:'运行中', COMPLETED:'已完成', FAILED:'执行失败', REJECTED:'已拒绝', EMPTY:'尚未绑定', INVALID:'校验未通过', PENDING:'尚未运行', APPROVED:'已批准', INTERRUPTED:'曾中断' };
@@ -11,10 +15,14 @@ const current = () => state.runs.find(run => run.id === currentId);
 const artifactFor = id => state.artifacts.find(artifact => artifact.id === id);
 
 async function api(route, data) {
+  if (isDemo) return demoAPI.request(route, data);
   const response = await fetch(route, data === undefined ? {} : { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? 'Request failed');
   return result;
+}
+function fileURL(artifactId, file) {
+  return isDemo ? demoAPI.fileURL(artifactId, file) : `/api/file?artifact=${encodeURIComponent(artifactId)}&path=${encodeURIComponent(file)}`;
 }
 function notice(message, kind='success') {
   const box = $('#notice'); box.hidden = false; box.className = `notice-${kind}`; box.textContent = message;
@@ -97,7 +105,7 @@ async function renderMain() {
   $('#main-refresh').onclick=()=>refresh().catch(error=>notice(error.message,'error'));
   $('#execute-run').onclick=()=> {
     if(waiting) return inspect('process',run.workflow.steps.find(s=>s.kind==='human').id).catch(error=>notice(error.message,'error'));
-    act(async()=>{await api('/api/run',{run_id:run.id});await refresh();},'运行状态已更新。').catch(()=>{});
+    act(async()=>{try{await api('/api/run',{run_id:run.id});}finally{await refresh();}},'运行状态已更新。').catch(()=>{});
   };
   const metricsSlot = Object.entries(run.workflow.artifacts).find(([,d])=>d.semantic_type==='single_cell.qc_metrics')?.[0];
   if(metricsSlot&&run.bindings[metricsSlot]) {
@@ -155,9 +163,9 @@ function renderInspector() {
     content=d.kind==='artifact'?`<h3>类型约束</h3>${json(d.definition)}<h3>生成参数</h3>${json(d.artifact?.provenance.params??d.preview?.thresholds??{})}`:`<h3>运行参数快照</h3>${json(d.params)}<h3>模块定义</h3>${json(d.definition)}`;
   } else if(tab==='files') {
     const artifacts=d.kind==='artifact'?(d.artifact?[d.artifact]:[]):Object.values(d.outputs??{}).map(ref=>artifactFor(ref.artifact_id)).filter(Boolean);
-    content=artifacts.length?artifacts.map(a=>`<h3>${esc(a.semantic_type)}</h3>${Object.entries(a.files).map(([file,hash])=>`<div class="file"><a href="/api/file?artifact=${encodeURIComponent(a.id)}&path=${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(file)}</a><small>SHA-256 ${esc(hash)}</small></div>`).join('')}`).join(''):'<p class="muted">此节点尚未产生可查看的文件。</p>';
+    content=artifacts.length?artifacts.map(a=>`<h3>${esc(a.semantic_type)}</h3>${Object.entries(a.files).map(([file,hash])=>`<div class="file"><a href="${esc(fileURL(a.id,file))}" target="_blank" rel="noopener">${esc(file)}</a><small>SHA-256 ${esc(hash)}</small></div>`).join('')}`).join(''):'<p class="muted">此节点尚未产生可查看的文件。</p>';
     const report=artifacts.find(a=>Object.hasOwn(a.files,'report.html'));
-    if(report)content+=`<h3>报告预览</h3><iframe class="detail-preview" title="产物报告预览" sandbox src="/api/file?artifact=${encodeURIComponent(report.id)}&path=report.html"></iframe>`;
+    if(report)content+=`<h3>报告预览</h3><iframe class="detail-preview" title="产物报告预览" sandbox src="${esc(fileURL(report.id,'report.html'))}"></iframe>`;
     content+='<p class="muted">文件预览上限2 MiB；较大文件在后端机器检查。</p>';
   } else {
     content=`<h3>来源与依赖</h3>${json(d.kind==='artifact'?{instance_id:d.artifact?.id,content_hash:d.artifact?.content_hash,producer:d.producer,consumers:d.consumers,provenance:d.artifact?.provenance}:{inputs:d.inputs,outputs:d.outputs,attempts:d.execution.attempts})}<h3>运行版本</h3>${json({run_id:run.id,workflow_hash:run.workflow_hash,implementation_hash:run.implementation_hash,params_hash:run.params_hash,created_at:run.created_at})}`;
@@ -184,7 +192,7 @@ function updateArtifactChoices(preselected) {
   $('#input-artifact-select').innerHTML='<option value="">暂不绑定 · 稍后提供输入</option>'+state.artifacts.filter(a=>a.semantic_type===type).map(a=>`<option value="${esc(a.id)}">${esc(a.id.slice(0,15))} · ${a.metadata.cell_count} cells · ${esc(a.metadata.reference)}</option>`).join('');
   if(preselected)$('#input-artifact-select').value=preselected;
 }
-function openCreate(template='qc',artifactId){$('#create-form').reset();$('#template-select').value=template;updateArtifactChoices(artifactId);$('#create-form .form-error').textContent='';$('#create-dialog').showModal();}
+function openCreate(template='qc',artifactId){$('#create-form').reset();if(isDemo){$('#create-form [name="min_genes"]').value=2;$('#create-form [name="min_counts"]').value=3;}$('#template-select').value=template;updateArtifactChoices(artifactId);$('#create-form .form-error').textContent='';$('#create-dialog').showModal();}
 async function demo(){
   await act(async()=>{const result=await api('/api/demo',{});selected=null;await refresh(result.qc_run);await selectRun(result.qc_run);},'合成示例已创建，当前停在人工审核。请选择质控指标查看证据，再填写审核决定。');
 }
@@ -207,4 +215,20 @@ $('#import-form').onsubmit=event=>{
   event.preventDefault();const form=event.currentTarget,data=Object.fromEntries(new FormData(form));
   act(async()=>{await api('/api/import',data);$('#import-dialog').close();await refresh();},'数据已校验并导入产物库。现在可以新建质控运行。').catch(e=>{form.querySelector('.form-error').textContent=e.message;});
 };
-refresh().then(()=>currentId?selectRun(currentId):undefined).catch(e=>notice(`无法连接本地后端：${e.message}`,'error'));
+async function bootstrap() {
+  if(isDemo) {
+    const response=await fetch(new URL('./demo-fixture.json',import.meta.url));
+    if(!response.ok)throw new Error('无法载入演示数据');
+    let storage=null;try{storage=globalThis.localStorage;}catch{/* Preview can run without browser storage. */}
+    demoAPI=createDemoAPI(await response.json(),{storage});
+    $('#demo-banner').hidden=false;
+    $('.version').textContent='前端演示';
+    $('#runtime-label').textContent='浏览器演示 · 合成数据';
+    $('.workspace-label small').textContent='BROWSER DEMO / v0.1';
+    $('#open-import').textContent='查看数据说明';
+    $('#open-import').onclick=()=>notice('GitHub Pages仅演示前端，不能读取服务器路径。请通过本地Node后端导入真实10x数据；本页面不会上传你的数据。','info');
+    $('#reset-demo').onclick=()=>demo().catch(()=>{});
+  }
+  await refresh();if(currentId)await selectRun(currentId);
+}
+bootstrap().catch(e=>notice(`${isDemo?'演示载入失败':'无法连接本地后端'}：${e.message}`,'error'));

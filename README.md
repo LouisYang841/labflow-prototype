@@ -2,13 +2,15 @@
 
 一个可在本机运行的单细胞工作流工作台。浏览器前端与命令行共用后端，计算、产物、人工审核均可选择，并在右侧统一详情栏检查。
 
+**[打开 GitHub Pages 前端演示](https://louisyang841.github.io/labflow-prototype/)**。线上使用合成数据，支持节点详情、诊断、演示审核与产物复用；没有部署 Node.js 或 Nextflow 分析后端，不读取或上传真实数据。演示状态保存在当前浏览器，可点击“重置演示”恢复初始状态。
+
 本项目实现下载目录中 `Agentic_Bioinformatics_Workflow_Design_v0.3.md` 的最小基础：流程—产物图、可为空的类型化产物、定义/实例/绑定分离、人工决定和跨工作流复用。当前是单用户本地研究原型。
 
 [当前进展与下一步](docs/STATUS.md) · [长期设计草案](docs/Agentic_Bioinformatics_Workflow_Design_v0.3.md) · [今日学习日志](notes/SCI3800%20工作流复用原型与Nextflow架构学习日志%202026-12-01.md)
 
 ## 启动
 
-需要 Node.js >=20；无需 `npm install`。从私有仓库获取：
+需要 Node.js >=20；无需 `npm install`。从仓库获取：
 
 ```sh
 gh repo clone LouisYang841/labflow-prototype
@@ -168,3 +170,13 @@ npm test
 ```
 
 测试覆盖：真实矩阵指标与过滤结果、空输入绑定、审核暂停/批准/拒绝、参数调整、失败诊断、修改检测、跨工作流复用、重复执行、gzip与异常矩阵、快照、锁、网页API及同源检查。浏览器视觉与交互尚需人工验收；当前环境未提供浏览器自动化工具。
+
+## GitHub Pages 发布
+
+```sh
+npm run build:pages
+```
+
+构建仅从新的临时工作空间生成合成数据，输出 `dist/`，不会导出现有 `.labflow/` 中的数据。资源采用相对路径以支持 `/labflow-prototype/` 子路径；浏览器演示通过独立传输适配器使用相同前端，本地启动仍调用真实后端。
+
+`.github/workflows/pages.yml` 在 `main` 推送后执行测试、构建，并通过 GitHub Actions 部署 Pages。额外测试覆盖静态构建、所有节点详情、审核/拒绝、失败诊断、阈值过滤、跨流程绑定、报告与浏览器存储。

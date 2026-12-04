@@ -63,7 +63,7 @@ export function createServer(workspace) {
         return res.end(await fs.readFile(file));
       }
       const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-      requireThat(['index.html','app.js','style.css'].includes(name), 'Not found');
+      requireThat(['index.html','app.js','demo-api.js','style.css'].includes(name), 'Not found');
       res.writeHead(200, { 'Content-Type': mime[path.extname(name)] }); res.end(await fs.readFile(path.join(webRoot, name)));
     } catch (error) {
       if (!res.headersSent) json(res, error.code === 'ENOENT' ? 404 : 400, { error: error.message });

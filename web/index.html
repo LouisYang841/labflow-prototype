@@ -3,24 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="labflow-mode" content="local">
   <title>Labflow · 实验室工作流</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" type="module"></script>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" type="module"></script>
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="/" aria-label="Labflow首页"><span class="brand-mark">L<span>·</span></span><span>labflow<small>RESEARCH WORKSPACE</small></span></a>
+    <a class="brand" href="./" aria-label="Labflow首页"><span class="brand-mark">L<span>·</span></span><span>labflow<small>RESEARCH WORKSPACE</small></span></a>
     <div class="workspace-label"><span class="workspace-icon">研</span><div>实验室工作空间<small>LOCAL PROTOTYPE / v0.1</small></div></div>
     <div class="nav-caption">工作空间</div>
     <button class="nav-button active" id="nav-runs"><span>◫</span> 工作流运行 <b id="run-count">0</b></button>
     <button class="nav-button" id="nav-library"><span>▦</span> 产物库 <b id="artifact-count">0</b></button>
     <div class="run-list-heading"><span>最近运行</span><button class="icon-button" id="refresh" aria-label="刷新运行列表">↻</button></div>
     <div id="run-list" class="run-list"></div>
-    <div class="sidebar-bottom"><span class="local-dot"></span> 本机运行 · 数据保存在本地<p id="workspace-path"></p></div>
+    <div class="sidebar-bottom"><span class="local-dot"></span> <span id="runtime-label">本机运行 · 数据保存在本地</span><p id="workspace-path"></p></div>
   </aside>
   <div class="workspace">
     <header class="topbar"><div><span class="breadcrumb">工作空间 / </span><strong>工作流运行</strong></div><span class="version">原型 0.1</span></header>
     <div class="page-heading"><div><p class="eyebrow">REPRODUCIBLE SCIENCE, CONNECTED.</p><h1>让每一步研究，都有迹可循。</h1><p class="subtitle">运行分析、审查结果，将可信的产物带入下一个工作流。</p></div><div class="heading-actions"><button class="button secondary" id="open-import">导入数据</button><button class="button primary" id="open-create">＋ 新建运行</button></div></div>
+    <div id="demo-banner" class="demo-banner" hidden><div><strong>浏览器前端演示</strong><p>仅使用8个合成细胞；审核和计算在浏览器内演示，不连接分析后端，也不上传数据。</p></div><button id="reset-demo" class="button secondary">重置演示</button></div>
     <div id="notice" role="status" aria-live="polite" hidden></div>
     <div class="content-layout" id="content-layout">
       <main id="main-content"></main>

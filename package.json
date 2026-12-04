@@ -5,5 +5,5 @@
   "type": "module",
   "description": "Artifact-first laboratory workflow prototype",
   "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test", "demo": "node bin/labflow.mjs demo --workspace demo-workspace", "start": "node src/server.mjs --workspace .labflow --port 4318" }
+  "scripts": { "test": "node --test", "demo": "node bin/labflow.mjs demo --workspace demo-workspace", "start": "node src/server.mjs --workspace .labflow --port 4318", "build:pages": "node scripts/build-pages.mjs" }
 }
